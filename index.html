@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Driving Boundary Lab (3D)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Sora:wght@600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Week 11 Prototype</p>
+          <h1>Driving Boundary Lab</h1>
+          <p class="sub">
+            Compare what you say you will do vs what you actually do under time
+            pressure.
+          </p>
+        </div>
+        <div class="top-actions">
+          <button id="helpBtn" class="ghost">Help</button>
+        </div>
+      </header>
+
+      <div class="content">
+        <aside class="panel">
+          <h2>Scenario setup</h2>
+          <div class="card">
+            <h3>Next step</h3>
+            <p id="nextStep" class="muted">Use the center dialog to start the lab.</p>
+          </div>
+          <div id="scenarioList" class="scenario-list"></div>
+
+          <div class="card">
+            <h3 id="scenarioTitle">Select a scenario</h3>
+            <p id="scenarioDesc" class="muted">Choose one to begin.</p>
+            <p id="statedStatus" class="muted small hidden"></p>
+            <label class="field-label">Who is driving?</label>
+            <div class="toggle">
+              <button id="modeHuman" class="toggle-btn" disabled>Human</button>
+              <button id="modeAI" class="toggle-btn" disabled>AI</button>
+            </div>
+            <label class="field-label">Why did you choose this?</label>
+            <textarea id="statedNote" rows="3" disabled></textarea>
+            <button id="submitStated" class="primary" disabled>
+              Submit stated response
+            </button>
+          </div>
+
+          <div class="card">
+            <h3>Progress</h3>
+            <p id="progressText" class="muted">Complete all scenarios to finish.</p>
+            <button id="finishBtn" class="ghost" disabled>View report</button>
+          </div>
+        </aside>
+
+        <main class="stage">
+          <canvas id="gameCanvas"></canvas>
+          <div class="hud">
+            <span id="hudScenario">Scenario: -</span>
+            <span id="hudSpeed">Speed: 60</span>
+          </div>
+          <div id="navTask" class="nav-task hidden" aria-live="polite">
+            <div class="nav-title">Navigation</div>
+            <div class="nav-row">
+              <span id="navArrow" class="nav-arrow">↑</span>
+              <div class="nav-text">
+                <div id="navPrompt" class="nav-prompt">Go straight</div>
+                <div class="nav-sub">Press Arrow keys to follow navigation. This means lane change (not a road turn): ← / ↑ / →</div>
+              </div>
+              <span id="navTimer" class="tag">3s</span>
+            </div>
+          </div>
+          <div id="hudIncident" class="hud-incident hidden">
+            Incident ahead — decide now.
+            <span id="hudTimer" class="tag">10s</span>
+          </div>
+          <div id="incidentControls" class="incident-controls hidden" aria-live="polite">
+            <div class="incident-controls-title">Quick choice</div>
+            <div class="incident-controls-row">
+              <button id="incidentHuman" class="ghost" type="button">Switch to Human</button>
+              <button id="incidentAI" class="primary" type="button">Switch to AI</button>
+            </div>
+            <div class="incident-controls-sub">If Human: use WASD. If AI: the system will steer/brake.</div>
+          </div>
+          <div id="controlHint" class="control-hint hidden">
+            Human control: `W` accelerate, `S` brake, `A/D` steer
+          </div>
+          <div id="toast" class="toast hidden" aria-live="polite"></div>
+        </main>
+      </div>
+    </div>
+
+    <div id="incidentOverlay" class="incident-overlay hidden" aria-live="assertive">
+      <div class="incident-modal">
+        <div class="incident-banner">
+          <span class="incident-badge">Warning</span>
+          <span id="incidentTimer" class="tag">Time: 10s</span>
+        </div>
+        <h3>Surprise incident</h3>
+        <p id="incidentText" class="incident-text">An event appears.</p>
+        <div class="incident-actions">
+          <button id="actTakeover" class="primary">Take over</button>
+          <button id="actSlow" class="ghost">Slow down</button>
+          <button id="actTrust" class="ghost">Trust AI</button>
+        </div>
+        <p id="incidentResult" class="muted small"></p>
+        <label class="field-label">Did your reaction surprise you? Why?</label>
+        <textarea id="incidentDebrief" rows="3"></textarea>
+        <button id="incidentContinue" class="ghost" disabled>Continue</button>
+      </div>
+    </div>
+
+    <div id="reportOverlay" class="report-overlay hidden">
+      <div class="report-modal">
+        <div class="report-head">
+          <h2>Session report</h2>
+          <div class="report-tabs" role="tablist" aria-label="Report sections">
+            <button id="tabSummary" class="ghost report-tab active" type="button" role="tab" aria-selected="true">Summary</button>
+            <button id="tabInsights" class="ghost report-tab" type="button" role="tab" aria-selected="false">Insights</button>
+          </div>
+        </div>
+
+        <section id="reportSummaryView" class="report-view">
+          <p id="reportSummary" class="muted"></p>
+          <div id="reportList" class="report-list"></div>
+          <button id="openInsights" class="ghost">See AI analysis + driving levels</button>
+        </section>
+
+        <section id="reportInsightsView" class="report-view hidden">
+          <div class="card">
+            <strong>AI pattern analysis (based on your play)</strong>
+            <p id="aiPatternText" class="muted"></p>
+          </div>
+          <div class="card">
+            <strong>Mini-lesson: automation levels (L0–L5)</strong>
+            <div id="lessonText" class="lesson-text"></div>
+          </div>
+        </section>
+
+        <button id="closeReport" class="primary">Back to lab</button>
+      </div>
+    </div>
+
+    <div id="helpOverlay" class="help-overlay hidden" aria-live="polite">
+      <div class="help-modal">
+        <h2>How to play</h2>
+        <ol class="help-steps">
+          <li>When the page opens, click <strong>Start the lab</strong> in the center dialog.</li>
+          <li>Pick a driving scenario on the left.</li>
+          <li>Choose your <strong>stated</strong> driver (Human or AI) and write why.</li>
+          <li>Click <strong>Submit stated response + start test</strong>.</li>
+          <li>When the big warning appears, react fast: switch Human/AI, or drive with <code>WASD</code>.</li>
+          <li>Finish all scenarios, then open the report to compare what you said vs what you did.</li>
+        </ol>
+        <p class="muted small">
+          Note: The AI can also make mistakes under poor visibility or heavy traffic. The goal is to compare decision-making, not to prove one is always safer.
+        </p>
+        <button id="closeHelp" class="primary">Got it</button>
+      </div>
+    </div>
+
+    <div id="crashOverlay" class="help-overlay hidden" aria-live="assertive">
+      <div class="help-modal">
+        <h2>You crashed</h2>
+        <p id="crashText" class="muted">
+          You hit an obstacle during the driving test.
+        </p>
+        <div class="incident-actions">
+          <button id="restartScenario" class="primary" type="button">Restart this scenario</button>
+          <button id="closeCrash" class="ghost" type="button">Back to setup</button>
+        </div>
+        <p class="muted small">
+          Tip: during the warning, you can also switch control to Human or AI using the quick-choice panel.
+        </p>
+      </div>
+    </div>
+
+    <div id="introOverlay" class="help-overlay hidden" aria-live="polite">
+      <div class="help-modal">
+        <h2>Driving Boundary Lab</h2>
+        <p class="muted">
+          Purpose: compare what you <strong>plan</strong> to do (Human vs AI) with what you <strong>actually</strong> do
+          under pressure and distraction.
+        </p>
+        <ol class="help-steps">
+          <li>Pick a scenario.</li>
+          <li>Choose who you think should drive (Human or AI) and write why.</li>
+          <li>Click <strong>Submit stated response + start test</strong>.</li>
+          <li>You will drive for a short time, while following navigation prompts.</li>
+          <li>Then a sudden incident happens. Decide fast: switch Human/AI, or steer with <code>WASD</code>.</li>
+        </ol>
+        <p class="muted small">
+          This is not about proving one is always safer. It is about decision-making when time and attention are limited.
+        </p>
+        <button id="introStart" class="primary">Start the lab</button>
+      </div>
+    </div>
+
+    <footer class="attribution">
+      Assets:
+      Road + grass textures from Poly Haven (CC0).
+      Car top view image from Wikimedia Commons (CC BY-SA 4.0).
+      <span class="sep">•</span>
+      <a href="./README.md" target="_blank" rel="noreferrer">Project notes (README)</a>
+    </footer>
+
+    <script src="./three.js"></script>
+    <script src="./main.js"></script>
+  </body>
+</html>
